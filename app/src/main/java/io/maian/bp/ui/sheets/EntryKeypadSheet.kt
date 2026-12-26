@@ -1,6 +1,9 @@
 package io.maian.bp.ui.sheets
 
+import android.os.Build
+import android.view.HapticFeedbackConstants
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -61,7 +64,23 @@ fun EntryKeypadSheet(
     onSave: (BpRecord) -> Unit
 ) {
     val extra = LocalMaiAnColors.current
+    val view = LocalView.current
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+
+    fun hapticTap() {
+        view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+    }
+    fun hapticTick() {
+        view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+    }
+    fun hapticConfirm() {
+        val code = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) HapticFeedbackConstants.CONFIRM else HapticFeedbackConstants.LONG_PRESS
+        view.performHapticFeedback(code)
+    }
+    fun hapticReject() {
+        val code = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) HapticFeedbackConstants.REJECT else HapticFeedbackConstants.LONG_PRESS
+        view.performHapticFeedback(code)
+    }
 
     val autoPeriod = remember {
         when (Calendar.getInstance().get(Calendar.HOUR_OF_DAY)) {
@@ -97,6 +116,7 @@ fun EntryKeypadSheet(
     }
 
     fun onDigit(d: String) {
+        hapticTap()
         var cur = if (replaceNext) {
             replaceNext = false
             ""
@@ -107,15 +127,16 @@ fun EntryKeypadSheet(
 
         // Smart auto-advance
         when (active) {
-            ActiveField.SYS -> if (cur.length == 3) { active = ActiveField.DIA; replaceNext = true }
+            ActiveField.SYS -> if (cur.length == 3) { active = ActiveField.DIA; replaceNext = true; hapticTick() }
             ActiveField.DIA -> if (cur.length == 3 || (cur.length == 2 && !cur.startsWith("1"))) {
-                active = ActiveField.PULSE; replaceNext = true
+                active = ActiveField.PULSE; replaceNext = true; hapticTick()
             }
             ActiveField.PULSE -> Unit
         }
     }
 
     fun onBackspace() {
+        hapticTick()
         replaceNext = false
         val cur = currentValue()
         if (cur.isNotEmpty()) {
@@ -136,7 +157,11 @@ fun EntryKeypadSheet(
         sInt in 60..250 && dInt in 30..160 && pInt in 30..220 && sInt > dInt
 
     fun save() {
-        if (!isValid) return
+        if (!isValid) {
+            hapticReject()
+            return
+        }
+        hapticConfirm()
         val record = (editingRecord ?: BpRecord(
             systolic = sInt!!,
             diastolic = dInt!!,
@@ -228,7 +253,7 @@ fun EntryKeypadSheet(
                                 color = if (isAct) MaterialTheme.colorScheme.primary else Color.Transparent,
                                 shape = RoundedCornerShape(16.dp)
                             )
-                            .clickable { active = field; replaceNext = true }
+                            .clickable { active = field; replaceNext = true; hapticTick() }
                             .padding(vertical = 12.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
@@ -342,8 +367,8 @@ fun EntryKeypadSheet(
                         bg = MaterialTheme.colorScheme.secondaryContainer,
                         onClick = {
                             when (active) {
-                                ActiveField.SYS -> { active = ActiveField.DIA; replaceNext = true }
-                                ActiveField.DIA -> { active = ActiveField.PULSE; replaceNext = true }
+                                ActiveField.SYS -> { active = ActiveField.DIA; replaceNext = true; hapticTick() }
+                                ActiveField.DIA -> { active = ActiveField.PULSE; replaceNext = true; hapticTick() }
                                 ActiveField.PULSE -> save()
                             }
                         }

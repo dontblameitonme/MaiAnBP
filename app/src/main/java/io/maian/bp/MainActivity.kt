@@ -5,6 +5,7 @@ import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -137,6 +138,11 @@ private fun MaiAnRoot(
 
     val notifPermLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
 
+    // Intercept system Back gesture so Settings / Trends / History return to Home instead of exiting app
+    BackHandler(enabled = tab != AppTab.HOME) {
+        tab = AppTab.HOME
+    }
+
     fun openFreshEntry() {
         editingRecord = null
         prefillSys = null; prefillDia = null; prefillPulse = null
@@ -151,6 +157,7 @@ private fun MaiAnRoot(
     Scaffold(
         modifier = Modifier.fillMaxSize(),
         containerColor = extra.canvas,
+        contentColor = MaterialTheme.colorScheme.onSurface,
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             TopAppBar(
@@ -160,16 +167,20 @@ private fun MaiAnRoot(
                         style = MaterialTheme.typography.headlineSmall
                     )
                 },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = extra.canvas,
-                    titleContentColor = MaterialTheme.colorScheme.onSurface
-                ),
-                actions = {
+                navigationIcon = {
                     if (tab == AppTab.SETTINGS) {
                         IconButton(onClick = { tab = AppTab.HOME }) {
                             Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "返回")
                         }
-                    } else {
+                    }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = extra.canvas,
+                    titleContentColor = MaterialTheme.colorScheme.onSurface,
+                    navigationIconContentColor = MaterialTheme.colorScheme.onSurface
+                ),
+                actions = {
+                    if (tab != AppTab.SETTINGS) {
                         IconButton(onClick = { showScan = true }) {
                             Icon(
                                 Icons.Filled.QrCodeScanner,

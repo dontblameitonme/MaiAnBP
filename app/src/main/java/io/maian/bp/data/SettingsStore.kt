@@ -13,14 +13,23 @@ import kotlinx.coroutines.flow.map
 
 private val Context.dataStore by preferencesDataStore(name = "maian_settings")
 
-enum class AppThemePalette(val id: String, val label: String) {
-    TEAL("teal", "翠青"),
-    BLUE("blue", "晴空"),
-    PLUM("plum", "柔莓"),
-    SAGE("sage", "青苔");
+enum class AppThemePalette(val id: String, val label: String, val seedColorHex: Long, val containerPreviewHex: Long) {
+    TEAL("teal", "青瓷", 0xFF006A60, 0xFF9EF2E4),
+    COBALT("cobalt", "蔚蓝", 0xFF355CA8, 0xFFD6E3FF),
+    IRIS("iris", "紫鸢", 0xFF6750A4, 0xFFEADDFF),
+    ROSE("rose", "绯樱", 0xFF9C4146, 0xFFFFDAD9),
+    AMBER("amber", "琥珀", 0xFF8F4E00, 0xFFFFDCC1),
+    FOREST("forest", "松烟", 0xFF3B6939, 0xFFBCF0B4),
+    SLATE("slate", "青岚", 0xFF2D6383, 0xFFC7E7FF),
+    MAUVE("mauve", "藕荷", 0xFF824B74, 0xFFFFD7F0);
 
     companion object {
-        fun fromId(id: String): AppThemePalette = entries.firstOrNull { it.id == id } ?: TEAL
+        fun fromId(id: String): AppThemePalette = when (id) {
+            "blue" -> COBALT
+            "plum" -> ROSE
+            "sage" -> FOREST
+            else -> entries.firstOrNull { it.id == id } ?: TEAL
+        }
     }
 }
 

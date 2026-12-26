@@ -1,10 +1,12 @@
 package io.maian.bp.ui.sheets
 
 import android.Manifest
+import android.content.Context
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Matrix
+import android.media.ExifInterface
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -98,9 +100,12 @@ fun ScanSheet(
     var result by remember { mutableStateOf<BpOcrResult?>(null) }
     var imageCapture by remember { mutableStateOf<ImageCapture?>(null) }
 
+    var showRawText by remember { mutableStateOf(false) }
+
     fun runScan(bmp: Bitmap, forceApi: Boolean = false) {
         capturedBitmap = bmp
         result = null
+        showRawText = false
         scanning = true
         scope.launch {
             val res = ocrEngine.scan(bmp, settings, forceApi = forceApi)
@@ -115,9 +120,7 @@ fun ScanSheet(
     val galleryLauncher = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
         if (uri != null) {
             scope.launch {
-                val bmp = withContext(Dispatchers.IO) {
-                    context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it) }
-                }
+                val bmp = withContext(Dispatchers.IO) { decodeUriWithExif(context, uri) }
                 if (bmp != null) runScan(bmp)
             }
         }
@@ -338,17 +341,67 @@ fun ScanSheet(
                             color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f)
                         )
                     }
-                    if (!res.usedApi && settings.apiKey.isNotBlank() && capturedBitmap != null) {
-                        TextButton(
-                            onClick = { runScan(capturedBitmap!!, forceApi = true) }
-                        ) {
-                            Text("改用大模型 API 精识")
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        if (res.rawText.isNotBlank()) {
+                            TextButton(onClick = { showRawText = !showRawText }) {
+                                Text(if (showRawText) "收起原文" else "查看识别原文")
+                            }
                         }
+                        if (!res.usedApi && settings.apiKey.isNotBlank() && capturedBitmap != null) {
+                            TextButton(onClick = { runScan(capturedBitmap!!, forceApi = true) }) {
+                                Text("AI 精识")
+                            }
+                        }
+                    }
+                    if (showRawText && res.rawText.isNotBlank()) {
+                        Text(
+                            text = res.rawText.replace("\n", " ｜ "),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
+                        )
                     }
                 }
             }
         }
     }
+}
+
+private fun decodeUriWithExif(context: Context, uri: Uri): Bitmap? {
+    val orientation = runCatching {
+        context.contentResolver.openInputStream(uri)?.use { stream ->
+            ExifInterface(stream).getAttributeInt(
+                ExifInterface.TAG_ORIENTATION,
+                ExifInterface.ORIENTATION_NORMAL
+            )
+        } ?: ExifInterface.ORIENTATION_NORMAL
+    }.getOrDefault(ExifInterface.ORIENTATION_NORMAL)
+
+    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
+    var sample = 1
+    val maxSide = maxOf(bounds.outWidth, bounds.outHeight)
+    while (maxSide / sample > 1600) sample *= 2
+
+    val opts = BitmapFactory.Options().apply { inSampleSize = sample }
+    val raw = context.contentResolver.openInputStream(uri)?.use {
+        BitmapFactory.decodeStream(it, null, opts)
+    } ?: return null
+
+    val deg = when (orientation) {
+        ExifInterface.ORIENTATION_ROTATE_90 -> 90f
+        ExifInterface.ORIENTATION_ROTATE_180 -> 180f
+        ExifInterface.ORIENTATION_ROTATE_270 -> 270f
+        else -> 0f
+    }
+    if (deg == 0f) return raw
+    val m = Matrix().apply { postRotate(deg) }
+    val rotated = Bitmap.createBitmap(raw, 0, 0, raw.width, raw.height, m, true)
+    if (rotated !== raw) raw.recycle()
+    return rotated
 }
 
 private fun imageProxyToBitmap(image: ImageProxy): Bitmap? {

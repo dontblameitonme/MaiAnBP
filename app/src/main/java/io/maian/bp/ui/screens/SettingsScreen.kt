@@ -243,35 +243,67 @@ fun SettingsScreen(
             }
         }
 
-        // Appearance
+        // Appearance (8 Material 3 Monet Tonal Schemes)
         item {
             DCard {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 14.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text("主题色", style = MaterialTheme.typography.bodyMedium)
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        val swatches = listOf(
-                            AppThemePalette.TEAL to Color(0xFF00665C),
-                            AppThemePalette.BLUE to Color(0xFF295EA7),
-                            AppThemePalette.PLUM to Color(0xFF8E3D62),
-                            AppThemePalette.SAGE to Color(0xFF336131)
-                        )
-                        swatches.forEach { (pal, col) ->
-                            Box(
-                                modifier = Modifier
-                                    .size(28.dp)
-                                    .clip(CircleShape)
-                                    .background(col)
-                                    .clickable { onPaletteChange(pal) },
-                                contentAlignment = Alignment.Center
+                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text("莫奈预设主题", style = MaterialTheme.typography.labelMedium, color = extra.textMuted)
+                    val palettes = AppThemePalette.entries
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        palettes.chunked(4).forEach { rowItems ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
-                                if (settings.palette == pal && !settings.dynamicColor) {
-                                    Icon(Icons.Filled.Check, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
+                                rowItems.forEach { pal ->
+                                    val selected = settings.palette == pal && !settings.dynamicColor
+                                    Column(
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .clip(RoundedCornerShape(14.dp))
+                                            .clickable { onPaletteChange(pal) }
+                                            .padding(vertical = 6.dp),
+                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(40.dp)
+                                                .clip(CircleShape)
+                                                .border(
+                                                    width = if (selected) 2.5.dp else 1.dp,
+                                                    color = if (selected) MaterialTheme.colorScheme.primary else extra.outlineSubtle,
+                                                    shape = CircleShape
+                                                )
+                                                .padding(3.dp)
+                                                .clip(CircleShape)
+                                                .background(Color(pal.containerPreviewHex)),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Box(
+                                                modifier = Modifier
+                                                    .size(20.dp)
+                                                    .clip(CircleShape)
+                                                    .background(Color(pal.seedColorHex)),
+                                                contentAlignment = Alignment.Center
+                                            ) {
+                                                if (selected) {
+                                                    Icon(
+                                                        Icons.Filled.Check,
+                                                        contentDescription = null,
+                                                        tint = Color.White,
+                                                        modifier = Modifier.size(13.dp)
+                                                    )
+                                                }
+                                            }
+                                        }
+                                        Text(
+                                            text = pal.label,
+                                            style = MaterialTheme.typography.labelMedium,
+                                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                                            color = if (selected) MaterialTheme.colorScheme.onSurface else extra.textMuted
+                                        )
+                                    }
                                 }
                             }
                         }

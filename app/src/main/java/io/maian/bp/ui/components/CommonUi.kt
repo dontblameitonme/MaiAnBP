@@ -70,6 +70,7 @@ fun DCard(
             modifier = modifier.fillMaxWidth(),
             shape = shape,
             color = extra.card,
+            contentColor = MaterialTheme.colorScheme.onSurface,
             border = BorderStroke(1.dp, extra.outlineSubtle),
             shadowElevation = 0.dp,
             onClick = onClick
@@ -79,6 +80,7 @@ fun DCard(
             modifier = modifier.fillMaxWidth(),
             shape = shape,
             color = extra.card,
+            contentColor = MaterialTheme.colorScheme.onSurface,
             border = BorderStroke(1.dp, extra.outlineSubtle),
             shadowElevation = 0.dp
         ) { Column(content = content) }
